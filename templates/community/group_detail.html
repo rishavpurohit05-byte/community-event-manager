@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ group.name }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'community:group_list' %}">Groups</a></li>
+      <li class="breadcrumb-item active">{{ group.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <h1>{{ group.name }}</h1>
+      <p class="text-muted">{{ group.description|linebreaksbr }}</p>
+      <p><strong>{{ group.member_count }} member{{ group.member_count|pluralize }}</strong></p>
+      {% if user.is_authenticated and is_member %}
+      <span class="badge bg-success fs-6">You are a member</span>
+      {% elif user.is_authenticated %}
+      <form method="post" action="{% url 'community:join_group' group.slug %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Join Group</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <h4 class="mb-3">Members</h4>
+  <div class="list-group shadow-sm mb-4">
+    {% for member in group.members.all %}
+    <div class="list-group-item d-flex align-items-center">
+      <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; font-size: 16px;">
+        {{ member.username|first|upper }}
+      </div>
+      <span>{{ member.username }}</span>
+    </div>
+    {% empty %}
+    <div class="list-group-item text-muted">No members yet.</div>
+    {% endfor %}
+  </div>
+
+  <a href="{% url 'community:group_list' %}" class="btn btn-outline-secondary">&larr; Back to Groups</a>
+</div>
+{% endblock %}

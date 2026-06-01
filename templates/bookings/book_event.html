@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Tickets - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>Book Tickets</h4>
+            </div>
+            <div class="card-body">
+                <h5>{{ event.title }}</h5>
+                <p class="text-muted mb-1"><i class="bi bi-calendar-event"></i> {{ event.start_date|date:"F j, Y, g:i A" }}</p>
+                {% if event.venue %}
+                    <p class="text-muted"><i class="bi bi-geo-alt"></i> {{ event.venue }}</p>
+                {% endif %}
+                <hr>
+                <form method="post" id="bookingForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Ticket Type</label>
+                        <select name="ticket_type" class="form-select" id="id_ticket_type" required>
+                            <option value="">Select ticket type</option>
+                            {% for tt in form.ticket_type.field.queryset %}
+                                <option value="{{ tt.pk }}" data-price="{{ tt.price }}">{{ tt.name }} - ${{ tt.price }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Quantity</label>
+                        <input type="number" name="quantity" class="form-control" id="id_quantity" value="1" min="1" max="10" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" id="id_notes" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <p class="mb-1">Price per ticket: <strong id="pricePerTicket">$0.00</strong></p>
+                        <p class="mb-0">Total: <strong id="totalPrice">$0.00</strong></p>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Confirm Booking</button>
+                    <a href="{% url 'events:event_detail' event.slug %}" class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const typeSelect = document.getElementById('id_ticket_type');
+        const quantityInput = document.getElementById('id_quantity');
+        const pricePerTicket = document.getElementById('pricePerTicket');
+        const totalPrice = document.getElementById('totalPrice');
+
+        function updatePrice() {
+            const selected = typeSelect.options[typeSelect.selectedIndex];
+            const price = selected && selected.dataset.price ? parseFloat(selected.dataset.price) : 0;
+            const quantity = parseInt(quantityInput.value) || 1;
+            pricePerTicket.textContent = '$' + price.toFixed(2);
+            totalPrice.textContent = '$' + (price * quantity).toFixed(2);
+        }
+
+        typeSelect.addEventListener('change', updatePrice);
+        quantityInput.addEventListener('input', updatePrice);
+        updatePrice();
+    });
+</script>
+{% endblock %}

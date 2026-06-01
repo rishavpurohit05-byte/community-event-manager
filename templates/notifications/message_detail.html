@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ message.subject }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'notifications:message_inbox' %}" class="btn btn-sm btn-outline-secondary">&larr; Inbox</a>
+    <a href="{% url 'notifications:message_sent' %}" class="btn btn-sm btn-outline-secondary">&larr; Sent Messages</a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h3 class="mb-0">{{ message.subject }}</h3>
+    </div>
+    <div class="card-body">
+        <p class="text-muted mb-1"><strong>From:</strong> {{ message.sender.username }}</p>
+        <p class="text-muted mb-1"><strong>To:</strong> {{ message.recipient.username }}</p>
+        <p class="text-muted mb-3"><strong>Date:</strong> {{ message.sent_at|date:"F d, Y g:i A" }}</p>
+        <hr>
+        <p class="mb-0" style="white-space: pre-wrap;">{{ message.body }}</p>
+    </div>
+</div>
+
+{% if replies %}
+<div class="mb-4">
+    <h4>Replies</h4>
+    {% for reply in replies %}
+    <div class="card mb-2">
+        <div class="card-body">
+            <p class="text-muted mb-1"><strong>{{ reply.sender.username }}</strong> &mdash; {{ reply.sent_at|date:"M d, Y g:i A" }}</p>
+            <hr>
+            <p class="mb-0" style="white-space: pre-wrap;">{{ reply.body }}</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">
+        <h5>Reply</h5>
+    </div>
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="{{ form.body.id_for_label }}" class="form-label">Your Reply</label>
+                <textarea name="body" rows="5" class="form-control" id="{{ form.body.id_for_label }}"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Reply</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

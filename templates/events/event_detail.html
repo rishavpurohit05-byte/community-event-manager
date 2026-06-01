@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% load static event_images %}
+
+{% block title %}{{ event.title }} - Community Hub{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'events:event_list' %}" class="text-decoration-none"><i class="bi bi-house me-1"></i>Events</a></li>
+            {% if event.category %}
+            <li class="breadcrumb-item"><a href="{% url 'events:event_list' %}?category={{ event.category.slug }}" class="text-decoration-none">{{ event.category.name }}</a></li>
+            {% endif %}
+            <li class="breadcrumb-item active">{{ event.title|truncatechars:40 }}</li>
+        </ol>
+    </nav>
+
+    {% event_image event as banner_url %}
+    <div class="rounded-4 overflow-hidden mb-4 position-relative img-overlay-dark" style="max-height: 400px;">
+        <img src="{{ banner_url }}" class="w-100" alt="{{ event.title }}" style="object-fit: cover; max-height: 400px;">
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <h1 class="display-6 fw-bold mb-3">{{ event.title }}</h1>
+
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                {% if event.category %}
+                    <span class="badge badge-{{ event.category.slug }} fs-6 px-3 py-2">{{ event.category.name }}</span>
+                {% endif %}
+                <span class="badge fs-6 px-3 py-2 {% if event.event_type == 'online' %}bg-info{% elif event.event_type == 'hybrid' %}bg-warning{% else %}bg-secondary{% endif %}">
+                    {% if event.event_type == 'online' %}<i class="bi bi-globe me-1"></i>
+                    {% elif event.event_type == 'hybrid' %}<i class="bi bi-laptop me-1"></i>
+                    {% else %}<i class="bi bi-person me-1"></i>{% endif %}
+                    {{ event.get_event_type_display }}
+                </span>
+                <span class="badge fs-6 px-3 py-2 bg-{% if event.status == 'published' %}success{% elif event.status == 'draft' %}secondary{% elif event.status == 'cancelled' %}danger{% else %}info{% endif %}">
+                    {{ event.get_status_display }}
+                </span>
+            </div>
+
+            <div class="row mb-4 g-3">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-light p-3 me-3">
+                            <i class="bi bi-calendar-range text-primary fs-4"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Date & Time</small>
+                            <strong>{{ event.start_date|date:"M d, Y" }}</strong><br>
+                            <small class="text-muted">{{ event.start_date|date:"g:i A" }} - {{ event.end_date|date:"g:i A" }}</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-light p-3 me-3">
+                            <i class="bi bi-person text-primary fs-4"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Organized by</small>
+                            <strong>{{ event.organizer.get_full_name|default:event.organizer.username }}</strong>
+                        </div>
+                    </div>
+                </div>
+                {% if event.venue %}
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-light p-3 me-3">
+                            <i class="bi bi-geo-alt text-primary fs-4"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Venue</small>
+                            <strong>{{ event.venue }}</strong>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if event.online_link %}
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-light p-3 me-3">
+                            <i class="bi bi-link-45deg text-primary fs-4"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Online Link</small>
+                            <a href="{{ event.online_link }}" target="_blank" class="text-decoration-none"><strong>Join Online <i class="bi bi-box-arrow-up-right ms-1"></i></strong></a>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if event.registration_deadline %}
+                <div class="alert alert-warning d-flex align-items-center">
+                    <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+                    <div>
+                        <strong>Registration Deadline:</strong> {{ event.registration_deadline|date:"M d, Y g:i A" }}
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="card bg-light border-0 p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-people me-2"></i>Capacity</h5>
+                    {% if event.max_capacity > 0 %}
+                        <span class="badge {% if event.is_full %}bg-danger{% else %}bg-success{% endif %} fs-6">
+                            {{ event.current_bookings }}/{{ event.max_capacity }} filled
+                        </span>
+                    {% else %}
+                        <span class="badge bg-info fs-6">Unlimited</span>
+                    {% endif %}
+                </div>
+                {% if event.max_capacity > 0 %}
+                    <div class="progress" style="height: 12px;">
+                        <div class="progress-bar {% if event.is_full %}bg-danger{% else %}bg-success{% endif %}" 
+                             style="width: {% widthratio event.current_bookings event.max_capacity 100 %}%;"></div>
+                    </div>
+                    {% if event.is_full %}
+                        <span class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>This event is full</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            {% if event.short_description %}
+                <div class="mb-4">
+                    <h5 class="fw-bold"><i class="bi bi-info-circle me-2"></i>Summary</h5>
+                    <p class="lead text-secondary">{{ event.short_description }}</p>
+                </div>
+            {% endif %}
+
+            <div class="mb-4">
+                <h5 class="fw-bold"><i class="bi bi-file-text me-2"></i>Description</h5>
+                <div>{{ event.description|linebreaks }}</div>
+            </div>
+
+            {% if sessions %}
+                <div class="mb-4">
+                    <h5 class="fw-bold"><i class="bi bi-list-check me-2"></i>Agenda / Sessions</h5>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Session</th>
+                                    <th>Speaker</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for session in sessions %}
+                                    <tr>
+                                        <td class="text-nowrap"><i class="bi bi-clock me-2"></i>{{ session.start_time|date:"g:i A" }} - {{ session.end_time|date:"g:i A" }}</td>
+                                        <td class="fw-medium">{{ session.title }}</td>
+                                        <td>{% if session.speaker %}{{ session.speaker.name }}{% else %}<em class="text-muted">TBA</em>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if speakers %}
+                <div class="mb-4">
+                    <h5 class="fw-bold"><i class="bi bi-people me-2"></i>Speakers</h5>
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        {% for speaker in speakers %}
+                            <div class="col">
+                                <div class="card h-100 border-0 shadow-sm">
+                                    <div class="row g-0 align-items-center">
+                                        <div class="col-4 text-center p-3">
+                                            {% speaker_photo_url speaker as photo_url %}
+                                            <img src="{{ photo_url }}" class="rounded-circle img-fluid border border-3 border-primary" alt="{{ speaker.name }}" style="width: 90px; height: 90px; object-fit: cover;">
+                                        </div>
+                                        <div class="col-8">
+                                            <div class="card-body">
+                                                <h6 class="card-title fw-bold mb-1">{{ speaker.name }}</h6>
+                                                {% if speaker.expertise %}
+                                                    <span class="badge bg-light text-primary border mb-2">{{ speaker.expertise }}</span>
+                                                {% endif %}
+                                                <p class="card-text small text-muted mb-0">{{ speaker.bio|truncatewords:25 }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 sticky-top" style="top: 2rem;">
+                <div class="card-header bg-primary text-white text-center py-3 border-0">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-ticket-perforated me-2"></i>Book Tickets</h5>
+                </div>
+                <div class="card-body p-4">
+                    {% if ticket_types %}
+                        {% for ticket in ticket_types %}
+                            <div class="ticket-card mb-3">
+                                <div class="ticket-name">{{ ticket.name }}</div>
+                                {% if ticket.description %}
+                                    <small class="text-muted d-block mb-2">{{ ticket.description }}</small>
+                                {% endif %}
+                                {% if ticket.price > 0 %}
+                                    <div class="ticket-price">${{ ticket.price }}</div>
+                                {% else %}
+                                    <div class="ticket-price text-success">Free</div>
+                                {% endif %}
+                                <div class="small text-muted mb-3">
+                                    {% if ticket.quantity > 0 %}
+                                        {{ ticket.sold_count }}/{{ ticket.quantity }} sold
+                                    {% else %}
+                                        Unlimited tickets
+                                    {% endif %}
+                                </div>
+                                {% if ticket.available and not event.is_full %}
+                                    <a href="{% url 'bookings:book_event' event.id %}" class="btn btn-gradient w-100">Book Now <i class="bi bi-arrow-right ms-1"></i></a>
+                                {% else %}
+                                    <button class="btn btn-secondary w-100" disabled><i class="bi bi-x-circle me-1"></i>Sold Out</button>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state py-4">
+                            <i class="bi bi-ticket" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-2 mb-0">No tickets available yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-5 mb-4">
+        <a href="{% url 'events:event_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-2"></i>Back to Events</a>
+    </div>
+</div>
+{% endblock %}

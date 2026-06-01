@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-3">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm fade-in">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    {% if profile.avatar %}
+                    <img src="{{ profile.avatar.url }}" alt="{{ user.username }}" class="rounded-circle img-thumbnail border-3 border-primary" width="120" height="120" style="object-fit: cover;">
+                    {% else %}
+                    <div class="avatar-placeholder mx-auto">
+                        {{ user.username|first|upper }}
+                    </div>
+                    {% endif %}
+                    <h3 class="mt-3 fw-bold">{{ user.get_full_name|default:user.username }}</h3>
+                    <p class="text-muted"><i class="bi bi-at me-1"></i>{{ user.username }}</p>
+                    {% if profile.is_organizer %}
+                    <span class="badge badge-gradient fs-6 px-3 py-2"><i class="bi bi-megaphone me-1"></i>Event Organizer</span>
+                    {% endif %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-borderless">
+                        <tbody>
+                            <tr>
+                                <th class="text-muted ps-0" style="width: 140px;"><i class="bi bi-envelope me-2"></i>Email</th>
+                                <td>{{ user.email|default:"<span class='text-muted'>Not set</span>" }}</td>
+                            </tr>
+                            {% if user.first_name %}
+                            <tr>
+                                <th class="text-muted ps-0"><i class="bi bi-person me-2"></i>Name</th>
+                                <td>{{ user.get_full_name }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if profile.bio %}
+                            <tr>
+                                <th class="text-muted ps-0"><i class="bi bi-chat-quote me-2"></i>Bio</th>
+                                <td>{{ profile.bio }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if profile.phone %}
+                            <tr>
+                                <th class="text-muted ps-0"><i class="bi bi-telephone me-2"></i>Phone</th>
+                                <td>{{ profile.phone }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if profile.location %}
+                            <tr>
+                                <th class="text-muted ps-0"><i class="bi bi-geo-alt me-2"></i>Location</th>
+                                <td>{{ profile.location }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if profile.website %}
+                            <tr>
+                                <th class="text-muted ps-0"><i class="bi bi-globe2 me-2"></i>Website</th>
+                                <td><a href="{{ profile.website }}" target="_blank" class="text-decoration-none">{{ profile.website }} <i class="bi bi-box-arrow-up-right ms-1 small"></i></a></td>
+                            </tr>
+                            {% endif %}
+                            <tr>
+                                <th class="text-muted ps-0"><i class="bi bi-calendar-check me-2"></i>Member Since</th>
+                                <td>{{ profile.member_since|date:"F d, Y" }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex gap-2 justify-content-center mt-4">
+                    <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary px-4"><i class="bi bi-pencil me-2"></i>Edit Profile</a>
+                    <a href="{% url 'dashboards:user_dashboard' %}" class="btn btn-outline-secondary px-4"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking #{{ booking.booking_ref }}{% endblock %}
+
+{% block content %}
+{% now "c" as current_iso %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>Booking #{{ booking.booking_ref }}</h4>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered">
+                    <tr>
+                        <th style="width: 200px;">Booking Ref</th>
+                        <td>{{ booking.booking_ref }}</td>
+                    </tr>
+                    <tr>
+                        <th>Event</th>
+                        <td><a href="{% url 'events:event_detail' booking.event.slug %}">{{ booking.event.title }}</a></td>
+                    </tr>
+                    <tr>
+                        <th>Ticket Type</th>
+                        <td>{{ booking.ticket_type.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Quantity</th>
+                        <td>{{ booking.quantity }}</td>
+                    </tr>
+                    <tr>
+                        <th>Total Price</th>
+                        <td>${{ booking.total_price }}</td>
+                    </tr>
+                    <tr>
+                        <th>Status</th>
+                        <td>
+                            <span class="badge bg-{% if booking.status == 'pending' %}warning{% elif booking.status == 'confirmed' %}success{% else %}danger{% endif %}">
+                                {{ booking.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Payment Status</th>
+                        <td>
+                            <span class="badge bg-{% if booking.payment_status == 'unpaid' %}warning{% elif booking.payment_status == 'paid' %}success{% else %}info{% endif %}">
+                                {{ booking.get_payment_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Booking Date</th>
+                        <td>{{ booking.booking_date|date:"F j, Y, g:i A" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Checked In</th>
+                        <td>
+                            {% if booking.checked_in %}
+                                <span class="badge bg-success">Yes</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+
+                {% if booking.status == 'confirmed' and booking.event.start_date|date:"c" > current_iso %}
+                    <form method="post" action="{% url 'bookings:cancel_booking' booking.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">Cancel Booking</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Payments</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Transaction ID</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in booking.payments.all %}
+                            <tr>
+                                <td>${{ payment.amount }}</td>
+                                <td>{{ payment.get_payment_method_display }}</td>
+                                <td>{{ payment.transaction_id|default:"-" }}</td>
+                                <td>
+                                    <span class="badge bg-{% if payment.status == 'completed' %}success{% elif payment.status == 'failed' %}danger{% elif payment.status == 'refunded' %}info{% else %}warning{% endif %}">
+                                        {{ payment.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ payment.paid_at|date:"M d, Y" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center">No payments recorded.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <a href="{% url 'bookings:my_bookings' %}" class="btn btn-outline-primary">Back to My Bookings</a>
+    </div>
+</div>
+{% endblock %}

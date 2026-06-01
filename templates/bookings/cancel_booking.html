@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Cancel Booking{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">Cancel Booking</h5>
+            </div>
+            <div class="card-body text-center">
+                <p class="lead">
+                    Are you sure you want to cancel booking <strong>{{ booking.booking_ref }}</strong> for <strong>{{ booking.event.title }}</strong>?
+                </p>
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-lg">Yes, Cancel Booking</button>
+                    <a href="{% url 'bookings:my_bookings' %}" class="btn btn-outline-secondary btn-lg">Back</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load static event_images %}
+
+{% block title %}Events{% endblock %}
+
+{% block extra_css %}
+<style>
+.filter-section {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    margin-bottom: 2rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header text-white text-center">
+    <div class="container">
+        <h1 class="display-5 fw-bold"><i class="bi bi-calendar-event me-2"></i>Events</h1>
+        <p class="lead mb-0 opacity-75">Discover and register for upcoming events in your community</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="filter-section">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small text-muted text-uppercase">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" class="form-control border-start-0 ps-0" placeholder="Search events..." value="{{ search_query }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small text-muted text-uppercase">Category</label>
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if current_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small text-muted text-uppercase">From</label>
+                <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small text-muted text-uppercase">To</label>
+                <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+            </div>
+            <div class="col-md-1 d-grid">
+                <label class="form-label d-none d-md-block">&nbsp;</label>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for event in events %}
+            <div class="col fade-in stagger-{% cycle '1' '2' '3' '4' '1' '2' '3' '4' '1' '2' '3' '4' %}">
+                <div class="card event-card h-100">
+                    <a href="{% url 'events:event_detail' event.slug %}" class="text-decoration-none text-dark">
+                        <div class="card-img-wrapper">
+                            {% event_image event as img_url %}
+                            <img src="{{ img_url }}" class="card-img-top" alt="{{ event.title }}" loading="lazy">
+                            <div class="card-date-badge">
+                                <i class="bi bi-calendar3 me-1"></i>{{ event.start_date|date:"M d, Y" }}
+                            </div>
+                            {% if event.category %}
+                            <span class="card-category badge badge-{{ event.category.slug }}">{{ event.category.name }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">{{ event.title }}</h5>
+                            <p class="card-text text-muted small flex-grow-1 mb-2">
+                                {% if event.short_description %}
+                                    {{ event.short_description|truncatewords:18 }}
+                                {% else %}
+                                    {{ event.description|truncatewords:18 }}
+                                {% endif %}
+                            </p>
+                            <div class="text-muted small mb-2">
+                                <span>
+                                    {% if event.event_type == 'online' %}
+                                        <i class="bi bi-globe"></i> Online
+                                    {% elif event.event_type == 'hybrid' %}
+                                        <i class="bi bi-laptop"></i> Hybrid
+                                    {% else %}
+                                        <i class="bi bi-geo-alt"></i>
+                                    {% endif %}
+                                    {% if event.venue %}
+                                        {{ event.venue|truncatechars:25 }}
+                                    {% elif event.event_type == 'online' %}
+                                        Virtual Event
+                                    {% else %}
+                                        TBD
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% if event.max_capacity > 0 %}
+                                {% with booked=event.current_bookings %}
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between small text-muted mb-1">
+                                        <span><i class="bi bi-people me-1"></i>Capacity</span>
+                                        <span>{{ booked }}/{{ event.max_capacity }}</span>
+                                    </div>
+                                    <div class="progress" style="height: 5px;">
+                                        <div class="progress-bar {% if event.is_full %}bg-danger{% elif booked >= event.max_capacity|divisibleby:2 %}bg-warning{% else %}bg-success{% endif %}" 
+                                             style="width: {% widthratio booked event.max_capacity 100 %}%;"></div>
+                                    </div>
+                                </div>
+                                {% endwith %}
+                            {% else %}
+                                <div class="mt-auto text-muted small">
+                                    <i class="bi bi-infinity me-1"></i>Unlimited capacity
+                                </div>
+                            {% endif %}
+                        </div>
+                    </a>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="empty-state">
+                    <i class="bi bi-calendar-x"></i>
+                    <h4 class="fw-bold mt-3">No Events Found</h4>
+                    <p class="text-muted">No events matching your criteria. Try adjusting your filters.</p>
+                    <a href="{% url 'events:event_list' %}" class="btn btn-outline-primary">Clear Filters</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if is_paginated %}
+        <nav class="mt-5">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if request.GET.date_from %}&date_from={{ request.GET.date_from }}{% endif %}{% if request.GET.date_to %}&date_to={{ request.GET.date_to }}{% endif %}"><i class="bi bi-chevron-double-left"></i></a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if request.GET.date_from %}&date_from={{ request.GET.date_from }}{% endif %}{% if request.GET.date_to %}&date_to={{ request.GET.date_to }}{% endif %}"><i class="bi bi-chevron-left"></i></a></li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item"><a class="page-link" href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if request.GET.date_from %}&date_from={{ request.GET.date_from }}{% endif %}{% if request.GET.date_to %}&date_to={{ request.GET.date_to }}{% endif %}">{{ num }}</a></li>
+                    {% endif %}
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if request.GET.date_from %}&date_from={{ request.GET.date_from }}{% endif %}{% if request.GET.date_to %}&date_to={{ request.GET.date_to }}{% endif %}"><i class="bi bi-chevron-right"></i></a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if request.GET.date_from %}&date_from={{ request.GET.date_from }}{% endif %}{% if request.GET.date_to %}&date_to={{ request.GET.date_to }}{% endif %}"><i class="bi bi-chevron-double-right"></i></a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

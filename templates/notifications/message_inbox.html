@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Inbox{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Inbox</h1>
+    <div>
+        <a href="{% url 'notifications:compose_message' %}" class="btn btn-primary">Compose New Message</a>
+        <a href="{% url 'notifications:message_sent' %}" class="btn btn-outline-secondary">Sent Messages</a>
+    </div>
+</div>
+
+{% if messages %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Sender</th>
+                    <th>Subject</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for msg in messages %}
+                <tr class="{% if not msg.is_read %}fw-bold{% endif %}">
+                    <td>{{ msg.sender.username }}</td>
+                    <td><a href="{% url 'notifications:message_detail' msg.pk %}" class="text-decoration-none {% if not msg.is_read %}text-dark{% endif %}">{{ msg.subject }}</a></td>
+                    <td>{{ msg.sent_at|date:"M d, Y g:i A" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <nav class="mt-3">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page=1">&laquo; First</a></li>
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Last &raquo;</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+{% else %}
+    <div class="alert alert-info" role="alert">
+        No messages in your inbox.
+    </div>
+{% endif %}
+{% endblock %}
