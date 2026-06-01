@@ -10,7 +10,18 @@ from notifications.models import Notification, Message, Announcement
 print("Seeding database...")
 
 now = timezone.now()
-admin = User.objects.get(username='admin')
+
+admin, _ = User.objects.get_or_create(username='admin', defaults={
+    'email': 'admin@example.com',
+    'is_staff': True,
+    'is_superuser': True,
+})
+admin.set_password('admin123')
+admin.save()
+Profile.objects.get_or_create(user=admin, defaults={
+    'bio': 'Platform administrator',
+    'is_organizer': True,
+})
 
 # ============================================================
 # 1. CREATE 6 NEW USERS WITH PROFILES
